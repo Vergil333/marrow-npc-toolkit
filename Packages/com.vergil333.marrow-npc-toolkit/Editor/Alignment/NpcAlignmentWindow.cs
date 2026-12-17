@@ -1037,7 +1037,7 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
             }
         }
 
-        private static void DrawWireShape(NpcBodyRoleProfile profile)
+        internal static void DrawWireShape(NpcBodyRoleProfile profile)
         {
             if (profile.ColliderShape == NpcColliderShape.Box)
             {

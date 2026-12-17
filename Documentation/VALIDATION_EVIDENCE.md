@@ -4,17 +4,20 @@
 
 - Validated the staged public source and reproduced both archives byte for byte.
 - In an isolated Unity 2021.3.16f1 project with the official Marrow SDK 1.2.0
-  and Android target, the declaration bootstrap and provider smoke test passed.
-  The project then resolved both development archives below. Provider and
-  assembly checks passed again, with all 129 EditMode tests passing.
+  and Android target, the project resolved both development archives below.
+  Declaration bootstrap, provider and assembly checks passed. All 133 EditMode
+  tests passed. The fixture selects ASTC explicitly because the SDK's automatic
+  compression fix can throw a parameter count exception on first load.
 - A separate authoring project opened a temporary definition through the
-  context menu and verified skin sampling, contact edits and Undo.
+  contact window and verified skin sampling, edits, Undo, Auto Fit, mirroring
+  and the spring preview on a disposable profile. Its 148 local EditMode tests
+  include project-specific checks outside the public source tree.
 - No end-to-end native build with the public archives, in-game check or
   Windows test was performed for this snapshot. Earlier preview results
   apply only to the earlier artifacts.
 
 ```text
-1cfc2c8cc35f9093a4b03e67b3313264708990be38fbe1506728c76e89fd8f90  com.vergil333.marrow-npc-toolkit-0.5.0-preview.2.tgz
+0c4e4a6d31b3f6ddaf451ddf962e6a115f1bcfabb43336c93ba84fee270a0ca3  com.vergil333.marrow-npc-toolkit-0.5.0-preview.2.tgz
 38a370656fea62ad0dec05f60cef517622938e8ceeb84fade082312c04f80acf  com.vergil333.marrow-npc-toolkit.patch6-0.5.0-preview.2.tgz
 ```
 

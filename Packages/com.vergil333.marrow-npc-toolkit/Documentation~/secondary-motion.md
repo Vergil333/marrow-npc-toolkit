@@ -74,12 +74,38 @@ the profile first if another definition or avatar uses it.
    This measures the current pose, with more influence from dense geometry.
 4. Check the gap to the opposite group. A warning means the closest sphere
    pair has less clearance than the larger single-side hard limit plus the
-   displayed margin. The margin controls the warning only. Check both sides
+   displayed margin. Auto Fit reserves half this distance on each side of the prefab’s local X midplane. Check both sides
    under movement and contact in game.
 5. Mark each edited region **Settings reviewed** after inspection. Save the
    profile and rebuild the native NPC and pallet. An external authoring script
    that regenerates profiles can replace manual edits. Use the toolkit's native
    build with the saved profile for manual adjustments.
+
+### Fit and compare
+
+- Save a JSON preset before a large adjustment. Loading replaces only this
+  region’s spheres and requires a matching region ID and bone path. Use the same
+  rig and scale. The preset stores centres and radii in bone-local coordinates.
+- Set the sphere count and radius range. **Auto Fit this side** uses the sampled
+  mesh and works on paired regions. **Exclude center gap** omits samples in the
+  reserved central strip during fitting. The full sample count still includes
+  those vertices. The window flags coverage below 80% as a visual reminder.
+  Inspect the distribution and the visible surface before approving a fit.
+- **Mirror to other side** reflects the world-space contacts through the prefab
+  root’s local X midplane and converts them to the opposite bone’s coordinates.
+  This replaces that group and clears its review flag. Asymmetric models can
+  benefit from fitting the two sides separately. Use Undo to reverse either action.
+- **Show owner collider** draws the configured anatomy shape at the owner bone
+  in amber. Automatic provider fitting can change the final collider.
+- **Preview push and release** lets you drag a green outline to the travel limit.
+  Releasing it runs a local spring estimate with the region’s mass, gravity,
+  drag, soft and hard limits, spring and damping. This model omits skin deformation,
+  contacts, angular motion and the game solver. It leaves the source untouched.
+- **Protect profile** labels the profile asset with `ProtectNpcContacts` and
+  disables automatic fitting, mirroring into it and loading presets. Direct
+  edits remain available. Generators must check `NpcContactTools.IsProtected`
+  before replacing a saved profile. Unity labels cannot prevent writes by
+  external scripts that ignore them.
 
 Only groups made entirely of spheres use this editor. Boxes and capsules remain
 available in the profile Inspector. No preview component ships with the NPC.

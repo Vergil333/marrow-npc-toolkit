@@ -2,6 +2,9 @@
 
 ## 0.5.0-preview.2 (unreleased)
 
+- Added paired Auto Fit, mirrored sphere sets, region presets, owner collider
+  guides, coverage diagnostics and a drag-and-release spring preview. Profile
+  protection guards bulk replacements while allowing direct edits.
 - Added an optional motion profile with weighted bone checks, sphere fitting,
   compound shapes, local grip requirements and hair collision bindings.
 - Added a Scene view contact editor with Move, Resize, Undo, skin samples
