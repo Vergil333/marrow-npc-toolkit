@@ -60,6 +60,77 @@ namespace Vergil333.MarrowNpcToolkit.Tests
         }
 
         [Test]
+        public void DeclaredAvatarClothCollidersAreNotPreviewPhysics()
+        {
+            // A finished Avatar carries capsule colliders for its hair Cloth. When the
+            // Secondary Motion Profile declares them they travel with the Avatar copy
+            // and are neither preview bodies nor misplaced physics.
+            NpcDefinition definition = CreateDefinition(rendererCount: 1);
+            GameObject preview = CreateValidPreview(rendererCount: 1);
+            definition.SecondaryMotionProfile = ClothProfile(
+                AddAvatarCapsules(preview, 3));
+            var counts = new NpcPhysicsPreviewReport();
+
+            NpcPhysicsPreviewBuilder.CountPreviewComponents(preview, definition, counts);
+            NpcBuildReadinessReport report =
+                NpcBuildReadinessDoctor.ValidateWithPreview(definition, preview);
+
+            Assert.That(counts.RigidbodyCount, Is.EqualTo(16));
+            Assert.That(counts.JointCount, Is.EqualTo(16));
+            Assert.That(counts.ColliderCount, Is.EqualTo(16));
+            Assert.That(counts.RendererCount, Is.EqualTo(1));
+            Assert.That(counts.AvatarPhysicsComponentCount, Is.Zero);
+            Assert.That(report.ColliderCount, Is.EqualTo(16));
+            Assert.That(report.Issues.Where(IsPreviewError), Is.Empty);
+        }
+
+        [Test]
+        public void UndeclaredAvatarPhysicsIsReportedByBuilderAndDoctor()
+        {
+            NpcDefinition definition = CreateDefinition(rendererCount: 1);
+            GameObject preview = CreateValidPreview(rendererCount: 1);
+            string[] capsules = AddAvatarCapsules(preview, 2);
+            // Only the first capsule is declared; the second and a stray body are not.
+            definition.SecondaryMotionProfile = ClothProfile(capsules.Take(1).ToArray());
+            Transform visual = preview.transform.Find(
+                NpcPhysicsPreviewBuilder.AnimationRootName + "/Visual0");
+            visual.gameObject.AddComponent<Rigidbody>();
+            var counts = new NpcPhysicsPreviewReport();
+
+            NpcPhysicsPreviewBuilder.CountPreviewComponents(preview, definition, counts);
+            NpcBuildReadinessReport report =
+                NpcBuildReadinessDoctor.ValidateWithPreview(definition, preview);
+
+            Assert.That(counts.RigidbodyCount, Is.EqualTo(16),
+                "Avatar bodies must not inflate the generated count.");
+            Assert.That(counts.AvatarPhysicsComponentCount, Is.EqualTo(2));
+            Assert.That(report.Issues.Any(issue =>
+                issue.Code == "PREVIEW_PHYSICS_OUTSIDE_ROOT"), Is.True);
+        }
+
+        private static string[] AddAvatarCapsules(GameObject preview, int count)
+        {
+            Transform visual = preview.transform.Find(
+                NpcPhysicsPreviewBuilder.AnimationRootName + "/Visual0");
+            var paths = new string[count];
+            for (int index = 0; index < count; index++)
+            {
+                var helper = new GameObject("HairCapsule" + index);
+                helper.transform.SetParent(visual, false);
+                helper.AddComponent<CapsuleCollider>();
+                paths[index] = helper.name;
+            }
+            return paths;
+        }
+
+        private CharacterSecondaryMotionProfile ClothProfile(string[] capsulePaths)
+        {
+            var profile = Track(ScriptableObject.CreateInstance<CharacterSecondaryMotionProfile>());
+            profile.Hair.Add(new CharacterHairMotion { CapsuleColliderPaths = capsulePaths });
+            return profile;
+        }
+
+        [Test]
         public void ColliderOwnershipUsesPrimaryMarkerAndCatchesOffsetDuplicates()
         {
             NpcDefinition definition = CreateDefinition(rendererCount: 0);

@@ -316,9 +316,9 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     messages.Add(new NpcNativeBuildMessage(
                         NpcNativeBuildMessageSeverity.Info,
                         "PATCH6_SECONDARY_MOTION_GENERATED",
-                        "Generated and validated two spring-driven secondary-"
-                        + "motion bodies from the Avatar's Breast Soft Body bones, "
-                        + "outside the canonical Marrow/PuppetMaster contract."));
+                        context.Definition.SecondaryMotionProfile != null
+                            ? "Generated explicit profile secondary bodies, compound contacts, dual limits and native entity/pool ownership; preserved authored hair cloth."
+                            : "Generated and validated two legacy spring-driven breast bodies outside the canonical Marrow/PuppetMaster contract."));
                 return NpcNativeBuildProviderResult.Succeeded(
                     fingerprint,
                     messages);
@@ -526,9 +526,9 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     messages.Add(new NpcNativeBuildMessage(
                         NpcNativeBuildMessageSeverity.Info,
                         "PATCH6_SECONDARY_MOTION_RELOADED",
-                        "The saved prefab retained both spring-driven secondary-"
-                        + "motion bodies without changing the canonical Marrow "
-                        + "or PuppetMaster registries."));
+                        context.Definition.SecondaryMotionProfile != null
+                            ? "The saved prefab retained the profile secondary motion, native pool registries and physical hair collision bindings."
+                            : "The saved prefab retained both legacy breast spring bodies without changing the canonical registries."));
                 return NpcNativeBuildProviderResult.Succeeded(
                     fingerprint,
                     messages);
@@ -644,7 +644,9 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                 | NpcCompatibilityCapabilities.Gaze
                 | NpcCompatibilityCapabilities.Jaw
                 | NpcCompatibilityCapabilities.Audio
-                | NpcCompatibilityCapabilities.SecondaryMotion;
+                | NpcCompatibilityCapabilities.SecondaryMotion
+                | NpcCompatibilityCapabilities.SecondaryMotionGrips
+                | NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile;
             NpcCompatibilityCapabilities unsupported = requiredCapabilities
                 & ~supported;
             if (unsupported != NpcCompatibilityCapabilities.None)
@@ -709,6 +711,16 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                 throw new InvalidOperationException(
                     "Secondary Motion is enabled on the NPC Definition but the "
                     + "build request did not include its capability.");
+            bool explicitProfileRequested = (requiredCapabilities & NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile) != 0;
+            bool explicitProfileConfigured = definition.IncludeSecondaryMotion && definition.SecondaryMotionProfile != null;
+            if (explicitProfileRequested != explicitProfileConfigured)
+                throw new InvalidOperationException("The requested authored-motion-profile capability differs from the NPC Definition.");
+            bool localGripRequested = (requiredCapabilities & NpcCompatibilityCapabilities.SecondaryMotionGrips) != 0;
+            bool localGripConfigured = definition.IncludeSecondaryMotion
+                && definition.SecondaryMotionProfile != null
+                && definition.SecondaryMotionProfile.Regions.Any(r => r != null && r.LocalGrip);
+            if (localGripRequested != localGripConfigured)
+                throw new InvalidOperationException("The requested localized secondary-grip capability differs from the explicit motion profile.");
             if (RequiresAudioShell(requiredCapabilities)
                 && definition.AudioMode != NpcAudioMode.Profile)
                 throw new InvalidOperationException(
@@ -904,16 +916,16 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             ConfigurableJoint[] additionalJoints = allJoints
                 .Where(value => !canonicalBodies.Contains(value.transform))
                 .ToArray();
+            int maximumSecondaryBodies = definition.SecondaryMotionProfile != null
+                ? definition.SecondaryMotionProfile.Regions.Count : 2;
+            int jointsPerSecondaryBody = definition.SecondaryMotionProfile != null ? 2 : 1;
             bool allowedSecondaryStaging = definition.IncludeSecondaryMotion
-                && additionalRigidbodies.Length <= 2
-                && additionalJoints.Length <= 2
-                && additionalRigidbodies.Select(value => value.transform)
-                    .OrderBy(RelativePhysicsPath, StringComparer.Ordinal)
-                    .SequenceEqual(
-                        additionalJoints.Select(value => value.transform)
-                            .OrderBy(RelativePhysicsPath, StringComparer.Ordinal))
+                && additionalRigidbodies.Length <= maximumSecondaryBodies
+                && additionalJoints.Length == additionalRigidbodies.Length * jointsPerSecondaryBody
+                && additionalJoints.All(j => additionalRigidbodies.Any(b => b.transform == j.transform))
                 && additionalRigidbodies.All(value =>
-                    IsReservedRendererBridge(value.transform, physicsRoot));
+                    IsReservedRendererBridge(value.transform, physicsRoot)
+                    && additionalJoints.Count(j => j.transform == value.transform) == jointsPerSecondaryBody);
             if (result.Count != expectedCount
                 || allRigidbodies.Length != expectedCount
                     + additionalRigidbodies.Length
@@ -1380,11 +1392,18 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             IReadOnlyList<HumanBodyBones> entityOrder = EntityOrderFor(roles);
             IReadOnlyList<HumanBodyBones> muscleOrder = MuscleOrderFor(roles);
             int expectedCount = entityOrder.Count;
+            // Passive secondary bodies are entity-owned for pooling, but are not
+            // driven PuppetMaster muscles. Their exact profile contract is
+            // checked by ValidateProfileSecondaryMotion after bridge resolution.
+            Component[] passiveBodies = outputRoot.GetComponentsInChildren(types.MarrowBody, true)
+                .Where(b => b.transform.name.StartsWith(RendererBridgePrefix, StringComparison.Ordinal)).ToArray();
+            int nativeBodyCount = expectedCount + passiveBodies.Length;
+            int nativeJointCount = expectedCount + passiveBodies.Length * 2;
             if (outputRoot.GetComponentsInChildren(types.MarrowEntity, true).Length != 1
                 || outputRoot.GetComponentsInChildren(types.MarrowBody, true).Length
-                    != expectedCount
+                    != nativeBodyCount
                 || outputRoot.GetComponentsInChildren(types.MarrowJoint, true).Length
-                    != expectedCount
+                    != nativeJointCount
                 || outputRoot.GetComponentsInChildren(types.PuppetMaster, true).Length
                     != 1)
                 throw new InvalidOperationException(
@@ -1393,8 +1412,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
 
             SerializedProperty entityBodies = Require(new SerializedObject(entity), "_bodies");
             SerializedProperty entityJoints = Require(new SerializedObject(entity), "_joints");
-            if (entityBodies.arraySize != expectedCount
-                || entityJoints.arraySize != expectedCount)
+            if (entityBodies.arraySize != nativeBodyCount
+                || entityJoints.arraySize != nativeJointCount)
                 throw new InvalidOperationException(
                     "The MarrowEntity registry does not contain exactly "
                     + expectedCount + " bodies and joints.");

@@ -401,6 +401,21 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Validation
             if (definition == null || !definition.IncludeSecondaryMotion)
                 return;
 
+            if (definition.SecondaryMotionProfile != null)
+            {
+                try
+                {
+                    SecondaryMotion.CharacterSecondaryMotionUtility.Validate(definition.SecondaryMotionProfile, definition.SourceAvatar);
+                    report.Add(NpcBuildReadinessSeverity.Info, "SECONDARY_MOTION_PROFILE_READY",
+                        "The authored motion profile has valid weighted deformation bones and hair bindings. Native generation requires a provider supporting authored motion profiles; breast-only providers cannot consume this setup.", DefinitionStage);
+                }
+                catch (Exception error)
+                {
+                    report.Add(NpcBuildReadinessSeverity.Error, "SECONDARY_MOTION_PROFILE_INVALID", error.Message, DefinitionStage);
+                }
+                return;
+            }
+
             GameObject sourceAvatar = definition.SourceAvatar;
             MarrowAvatar[] avatars = sourceAvatar == null
                 ? Array.Empty<MarrowAvatar>()
@@ -1318,9 +1333,9 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Validation
                     PreviewStage);
 
             Transform animationRoot = SingleDirectChild(
-                preview.transform, "AnimationRoot", report);
+                preview.transform, NpcPhysicsPreviewBuilder.AnimationRootName, report);
             Transform physicsRoot = SingleDirectChild(
-                preview.transform, "Physics", report);
+                preview.transform, NpcPhysicsPreviewBuilder.PhysicsRootName, report);
             if (animationRoot == null || physicsRoot == null) return;
 
             SkinnedMeshRenderer[] animationRenderers = animationRoot
@@ -1374,9 +1389,11 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Validation
                 "PREVIEW_JOINT_COUNT_INVALID",
                 report);
 
+            HashSet<Collider> authoredClothColliders =
+                NpcPhysicsPreviewBuilder.DeclaredClothColliders(definition, animationRoot);
             if (preview.GetComponentsInChildren<Rigidbody>(true).Length
                 != report.RigidbodyCount
-                || preview.GetComponentsInChildren<Collider>(true).Length
+                || preview.GetComponentsInChildren<Collider>(true).Count(c => !authoredClothColliders.Contains(c))
                 != report.ColliderCount
                 || preview.GetComponentsInChildren<ConfigurableJoint>(true).Length
                 != report.JointCount)
@@ -1720,6 +1737,8 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Validation
                 Append(value, definition.IncludeSecondaryMotion
                     ? "secondary-motion-enabled-v1"
                     : "secondary-motion-disabled-v1");
+                if (definition.IncludeSecondaryMotion && definition.SecondaryMotionProfile != null)
+                    Append(value, SecondaryMotion.CharacterSecondaryMotionUtility.Fingerprint(definition.SecondaryMotionProfile));
                 AppendAudio(value, definition.AudioProfile);
                 AppendAnatomy(value, definition.AnatomyProfile);
                 AppendMovement(value, definition.MovementProfile);

@@ -133,7 +133,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                         ? NpcCompatibilityCapabilities.AI
                           | NpcCompatibilityCapabilities.Pooling
                           | (gripBuilderAvailable
-                              ? NpcCompatibilityCapabilities.Grips
+                              ? NpcCompatibilityCapabilities.Grips | NpcCompatibilityCapabilities.SecondaryMotionGrips
                               : NpcCompatibilityCapabilities.None)
                           | (gazeBuilderAvailable
                               ? NpcCompatibilityCapabilities.Gaze
@@ -145,6 +145,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                               ? NpcCompatibilityCapabilities.Audio
                               : NpcCompatibilityCapabilities.None)
                           | NpcCompatibilityCapabilities.SecondaryMotion
+                          | NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile
                         : NpcCompatibilityCapabilities.None),
                     detail);
         }

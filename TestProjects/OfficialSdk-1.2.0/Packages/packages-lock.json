@@ -242,7 +242,7 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
-        "com.vergil333.marrow-npc-toolkit": "0.5.0-preview.1",
+        "com.vergil333.marrow-npc-toolkit": "0.5.0-preview.2",
         "com.stresslevelzero.marrow.sdk": "1.2.0"
       }
     },

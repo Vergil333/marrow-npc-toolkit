@@ -47,6 +47,10 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Compatibility
         public bool SupportsAudio => Supports(NpcCompatibilityCapabilities.Audio);
         public bool SupportsSecondaryMotion =>
             Supports(NpcCompatibilityCapabilities.SecondaryMotion);
+        public bool SupportsSecondaryMotionGrips =>
+            Supports(NpcCompatibilityCapabilities.SecondaryMotionGrips);
+        public bool SupportsExplicitSecondaryMotionProfile =>
+            Supports(NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile);
 
         internal NpcCompatibilityReport(
             string requestedCompatibilityProfileId,

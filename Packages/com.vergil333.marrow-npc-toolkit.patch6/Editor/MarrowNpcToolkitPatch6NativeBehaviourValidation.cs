@@ -317,7 +317,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                         .Where(value => OwningRigidbody(value.transform) == rigidbody
                                         && value.GetComponent(_trackerType) == null
                                         && !value.name.StartsWith("Tracker[",
-                                            StringComparison.Ordinal))
+                                            StringComparison.Ordinal)
+                                        && !value.name.StartsWith("__MARROW_CLOTH_COLLISION__", StringComparison.Ordinal))
                         .ToArray();
                     // The core provider owns exactly one physical collider.  Entity
                     // tracker boxes are children of the same rigidbody, so exclude
@@ -424,7 +425,9 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     .Cast<Component>().ToArray();
                 Component[] allTrackers = _root.GetComponentsInChildren(_trackerType, true)
                     .Cast<Component>().ToArray();
-                int expectedCount = OrderedRoles.Count;
+                int profileGripCount = _definition.IncludeSecondaryMotion && _definition.SecondaryMotionProfile != null
+                    ? _definition.SecondaryMotionProfile.Regions.Count(r => r.LocalGrip) : 0;
+                int expectedCount = OrderedRoles.Count + profileGripCount;
                 if (allHosts.Length != expectedCount
                     || allTrackers.Length != expectedCount)
                     Fail("The native graph must contain exactly " + expectedCount
@@ -1122,7 +1125,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     if (Obj(_agentLink, pair.Key) != _bodies[pair.Value])
                         Fail("AgentLinkControl." + pair.Key + " is miswired.");
                 SerializedProperty allBodies = Arr(
-                    _agentLink, "allRBs", OrderedRoles.Count);
+                    _agentLink, "allRBs", OrderedRoles.Count + (_definition.IncludeSecondaryMotion && _definition.SecondaryMotionProfile != null ? _definition.SecondaryMotionProfile.Regions.Count : 0));
                 for (int index = 0; index < OrderedRoles.Count; index++)
                     if (allBodies.GetArrayElementAtIndex(index).objectReferenceValue
                         != _bodies[OrderedRoles[index]])

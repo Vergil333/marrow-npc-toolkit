@@ -17,7 +17,7 @@ NPC-only types are behind a compatibility-provider boundary:
   BONELAB patch and refuses unknown schemas.
 - A future Extended provider would need to consume a pinned Extended
   installation and ship no copied Extended files. No such provider is included
-  in 0.5.0-preview.1.
+  in 0.5.0-preview.2.
 
 The generated NPC prefab must contain no NPC Toolkit component and no reference
 to an authoring profile. It remains content that binds to BONELAB runtime types.
@@ -36,10 +36,10 @@ contract. `NpcAudioProfile` stores stable NPC event groups, footsteps, optional
 loops, numeric mixing inputs, and distribution provenance. It contains asset
 references, never copied audio content. `NpcDefinition` ties the profiles
 together and explicitly selects either `Silent` or `Profile` audio mode.
-It also owns the opt-in Secondary Motion choice. That choice requests a native
-provider capability; it is not a new Anatomy Profile role. The current contract
-uses exactly the two Breast Soft Body bone assignments already stored on the
-source Marrow Avatar. It does not imply abdomen or butt Soft Body support.
+The definition also owns the opt-in Secondary Motion choice. An explicit
+[profile](secondary-motion.md) supplies weighted regions and contacts outside
+the core Anatomy Profile. Without a profile the provider uses the two Marrow
+breast assignments.
 
 Movement fitting uses the accepted Humanoid bindings and Anatomy landmarks on a
 disposable Avatar instance. It is automatic authoring, not a simulation of
@@ -70,7 +70,7 @@ not evidence of runtime support. Generated NPC prefabs must not reference the
 Audio Profile or toolkit runtime assembly.
 
 Avatar Soft Body authoring and generated NPC secondary motion are likewise
-separate contracts. The readiness doctor requires two distinct breast bones
+separate contracts. For the legacy route, the readiness doctor requires two distinct breast bones
 below the accepted AnimationRoot, verifies that both are used by a source
 SkinnedMeshRenderer, and confirms that each resolves to a canonical physical
 owner. The provider owns spring-body creation and saved-prefab validation.

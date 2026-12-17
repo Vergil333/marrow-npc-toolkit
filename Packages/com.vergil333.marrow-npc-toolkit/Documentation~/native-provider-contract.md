@@ -46,7 +46,10 @@ actually creates and validates those contracts. `SecondaryMotion` means the
 provider reads the two populated Breast Soft Body bone assignments from the
 source Marrow Avatar, generates its own spring-driven output bodies, and
 includes every generated binding and tuning value in its semantic fingerprint.
-It does not imply abdomen or butt Soft Body support.
+An assigned profile additionally requires `ExplicitSecondaryMotionProfile`.
+The provider then builds the [authored regions](secondary-motion.md) and
+validates their contacts, joints and pool registration. A region with
+`LocalGrip` also requires `SecondaryMotionGrips`.
 
 ## Transaction
 

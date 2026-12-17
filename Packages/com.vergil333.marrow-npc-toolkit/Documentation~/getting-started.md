@@ -4,7 +4,7 @@
 
 - Unity 2021.3.16f1.
 - Official Marrow SDK 1.2.0 when using the included Patch 6 provider. The
-  maintained Extended SDK is not supported by 0.5.0-preview.1; do not install
+  maintained Extended SDK is not supported by 0.5.0-preview.2; do not install
   the two SDK variants together.
 - A legally usable humanoid character with skinned meshes.
 
@@ -288,14 +288,12 @@ If Physical Jaw is requested, a missing Jaw mapping, disabled Jaw role, or
 unfitted Jaw box is a targeted blocking error. Turn the feature off only when
 the character intentionally has no physical jaw.
 
-Secondary Motion is Off by default. Enable it in Step 2 only when the source
-Marrow Avatar has both Breast Soft Body bones assigned. The native provider
-uses those two existing assignments automatically and builds the spring-driven
-breast bodies without changing the source Avatar. Abdomen and butt Soft Body
-assignments are not included. These bodies are provider output, not extra core
-colliders to align in Step 3, so Step 4 validates the breast assignments and
-reports provider support in a separate capability row. Changing the option also
-invalidates an older native-build receipt.
+Secondary Motion starts off. Enable it in Step 2 to use the two existing
+Marrow breast assignments or assign an [explicit profile](secondary-motion.md)
+for additional weighted regions. Right-click a configured NPC Definition and
+choose **Marrow NPC Toolkit > Edit Sphere Contacts** to tune sphere sets.
+The Step 3 alignment workspace handles the core body. Check provider support
+in Step 4 and rebuild after changing a motion profile.
 
 Red physics/readiness errors describe authoring work the modder can correct.
 Rows marked **Missing from provider** instead describe native functionality the

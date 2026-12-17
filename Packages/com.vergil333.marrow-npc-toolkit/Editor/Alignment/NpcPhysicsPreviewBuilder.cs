@@ -24,6 +24,8 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
         public int JointCount { get; internal set; }
         public int ColliderCount { get; internal set; }
         public int RendererCount { get; internal set; }
+        /// <summary>Rigidbodies, joints and undeclared colliders inside the Avatar copy; must be zero.</summary>
+        public int AvatarPhysicsComponentCount { get; internal set; }
         public IReadOnlyList<string> Issues => issues;
 
         internal void Add(string message)
@@ -35,6 +37,9 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
     public static class NpcPhysicsPreviewBuilder
     {
         public const string PreviewSuffix = "NpcPhysicsPreview.prefab";
+        /// <summary>Direct children of every generated preview and native NPC root.</summary>
+        public const string AnimationRootName = "AnimationRoot";
+        public const string PhysicsRootName = "Physics";
         private const string ReceiptPrefix =
             "Vergil333.MarrowNpcToolkit.PhysicsPreview.v1";
 
@@ -97,9 +102,9 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
                     definition.SourceAvatar.name + " NPC Physics Preview");
                 SceneManager.MoveGameObjectToScene(generatedRoot, previewScene);
 
-                var animationRoot = new GameObject("AnimationRoot");
+                var animationRoot = new GameObject(AnimationRootName);
                 animationRoot.transform.SetParent(generatedRoot.transform, false);
-                var physicsRoot = new GameObject("Physics");
+                var physicsRoot = new GameObject(PhysicsRootName);
                 physicsRoot.transform.SetParent(generatedRoot.transform, false);
 
                 GameObject avatarInstance = PrefabUtility.InstantiatePrefab(
@@ -229,25 +234,23 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
                         "Unity could not reload the generated Physics Preview receipt.");
 
                 report.AssetPath = outputPath;
-                report.RigidbodyCount = prefab.GetComponentsInChildren<Rigidbody>(true).Length;
-                report.JointCount = prefab.GetComponentsInChildren<ConfigurableJoint>(true).Length;
-                report.ColliderCount = prefab.GetComponentsInChildren<Collider>(true).Length;
-                report.RendererCount = prefab
-                    .GetComponentsInChildren<SkinnedMeshRenderer>(true).Length;
+                CountPreviewComponents(prefab, definition, report);
                 report.Fingerprint = Hash128.Compute(
                     ComputeAuthoringFingerprint(definition) + "|"
                     + report.RigidbodyCount + "|" + report.JointCount + "|"
                     + report.ColliderCount + "|" + report.RendererCount).ToString();
 
                 int expectedRoleCount = requestedRoles.Length;
-                report.Success = report.RigidbodyCount == expectedRoleCount
+                report.Success = report.AvatarPhysicsComponentCount == 0
+                                 && report.RigidbodyCount == expectedRoleCount
                                  && report.JointCount == expectedRoleCount
                                  && report.ColliderCount == expectedRoleCount
                                  && report.RendererCount
                                  == definition.AvatarSourceProfile.Renderers.Count;
                 if (!report.Success)
                     report.Add(
-                        $"The saved preview did not preserve the expected {expectedRoleCount}/{expectedRoleCount}/{expectedRoleCount} physics and source-derived renderer counts.");
+                        $"The saved preview did not preserve the expected {expectedRoleCount}/{expectedRoleCount}/{expectedRoleCount} physics and source-derived renderer counts "
+                        + $"(generated {report.RigidbodyCount}/{report.JointCount}/{report.ColliderCount}, {report.RendererCount} renderer(s), {report.AvatarPhysicsComponentCount} undeclared Avatar physics component(s)).");
             }
             catch (Exception exception)
             {
@@ -266,6 +269,62 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Alignment
                 }
             }
             return report;
+        }
+
+        /// <summary>
+        /// Counts the physics the preview generated (under its Physics root, the same
+        /// scope the readiness doctor validates) separately from the Avatar copy. The
+        /// only physics allowed inside the Avatar copy are the hair Cloth capsule
+        /// colliders its Secondary Motion Profile declares; any other Avatar
+        /// Rigidbody, joint or collider is counted so the caller rejects it.
+        /// </summary>
+        internal static void CountPreviewComponents(
+            GameObject preview,
+            NpcDefinition definition,
+            NpcPhysicsPreviewReport report)
+        {
+            Transform physicsRoot = preview.transform.Find(PhysicsRootName);
+            Transform animationRoot = preview.transform.Find(AnimationRootName);
+            if (physicsRoot == null || animationRoot == null)
+                throw new InvalidOperationException(
+                    "The saved preview is missing its Physics or AnimationRoot.");
+            report.RigidbodyCount = physicsRoot.GetComponentsInChildren<Rigidbody>(true).Length;
+            report.JointCount = physicsRoot.GetComponentsInChildren<Joint>(true).Length;
+            report.ColliderCount = physicsRoot.GetComponentsInChildren<Collider>(true).Length;
+            HashSet<Collider> cloth = DeclaredClothColliders(definition, animationRoot);
+            report.AvatarPhysicsComponentCount =
+                animationRoot.GetComponentsInChildren<Rigidbody>(true).Length
+                + animationRoot.GetComponentsInChildren<Joint>(true).Length
+                + animationRoot.GetComponentsInChildren<Collider>(true)
+                    .Count(collider => !cloth.Contains(collider));
+            report.RendererCount = preview
+                .GetComponentsInChildren<SkinnedMeshRenderer>(true).Length;
+        }
+
+        /// <summary>
+        /// The hair Cloth capsule colliders declared by the definition's Secondary
+        /// Motion Profile, resolved inside the single Avatar copy under AnimationRoot.
+        /// </summary>
+        internal static HashSet<Collider> DeclaredClothColliders(
+            NpcDefinition definition,
+            Transform animationRoot)
+        {
+            var declared = new HashSet<Collider>();
+            if (definition == null || definition.SecondaryMotionProfile == null
+                                   || animationRoot == null
+                                   || animationRoot.childCount != 1)
+                return declared;
+            Transform avatar = animationRoot.GetChild(0);
+            foreach (CharacterHairMotion hair in definition.SecondaryMotionProfile.Hair)
+            foreach (string path in hair.CapsuleColliderPaths)
+            {
+                Transform target = avatar.Find(path);
+                CapsuleCollider collider = target == null
+                    ? null
+                    : target.GetComponent<CapsuleCollider>();
+                if (collider != null) declared.Add(collider);
+            }
+            return declared;
         }
 
         public static string ComputeAuthoringFingerprint(NpcDefinition definition)

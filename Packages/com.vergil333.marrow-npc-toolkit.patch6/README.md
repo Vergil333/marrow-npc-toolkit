@@ -1,7 +1,7 @@
 # BONELAB Patch 6 Provider
 
 This optional package supplies the exact-schema native NPC generation provider
-for Marrow NPC Toolkit 0.5.0-preview.1 and BONELAB Patch 6.
+for Marrow NPC Toolkit 0.5.0-preview.2 and BONELAB Patch 6.
 
 It is unofficial compatibility tooling. The official Marrow SDK 1.2.0 lists
 custom Spawnables as unsupported.
@@ -14,8 +14,10 @@ custom Spawnables as unsupported.
   are installed into the project's `Assembly-CSharp` by an explicit setup
   action.
 - Deterministic native anatomy, behavior, movement, pooling, interaction,
-  player body-grab, gaze, Physical Jaw, audio, damage, and optional breast
-  Secondary Motion generation and validation.
+  player body-grab, gaze, Physical Jaw, audio, damage, and optional
+  Secondary Motion generation and validation. Explicit profiles support
+  compound contacts, dual movement limits, local grips and ragdoll-bound
+  hair collision. Use the matching core package from the same revision.
 - A project settings page for explicit reference inputs.
 
 ## What this package does not contain
@@ -30,7 +32,7 @@ project declarations, wait for Unity to compile, then assign the separate
 project-local reference inputs. The provider remains unavailable until the
 exact assembly/type probe and every selected input pass preflight.
 
-The maintained Extended SDK is not supported by 0.5.0-preview.1. Use a clean
+The maintained Extended SDK is not supported by 0.5.0-preview.2. Use a clean
 project with the official Marrow SDK 1.2.0.
 
 See [Provider setup](Documentation~/provider-setup.md) before attempting Step

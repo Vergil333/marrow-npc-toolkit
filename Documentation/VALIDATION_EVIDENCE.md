@@ -1,5 +1,23 @@
 # Validation evidence
 
+## 0.5.0-preview.2 development snapshot — 2026-12-17
+
+- Validated the staged public source and reproduced both archives byte for byte.
+- In an isolated Unity 2021.3.16f1 project with the official Marrow SDK 1.2.0
+  and Android target, the declaration bootstrap and provider smoke test passed.
+  The project then resolved both development archives below. Provider and
+  assembly checks passed again, with all 129 EditMode tests passing.
+- A separate authoring project opened a temporary definition through the
+  context menu and verified skin sampling, contact edits and Undo.
+- No end-to-end native build with the public archives, in-game check or
+  Windows test was performed for this snapshot. Earlier preview results
+  apply only to the earlier artifacts.
+
+```text
+1cfc2c8cc35f9093a4b03e67b3313264708990be38fbe1506728c76e89fd8f90  com.vergil333.marrow-npc-toolkit-0.5.0-preview.2.tgz
+38a370656fea62ad0dec05f60cef517622938e8ceeb84fade082312c04f80acf  com.vergil333.marrow-npc-toolkit.patch6-0.5.0-preview.2.tgz
+```
+
 ## 0.5.0-preview.1 local candidate — 2026-08-31
 
 Completed against Unity 2021.3.16f1 and the official Marrow SDK 1.2.0:

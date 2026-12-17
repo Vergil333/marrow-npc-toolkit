@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Vergil333.MarrowNpcToolkit.Authoring;
+using Vergil333.MarrowNpcToolkit.Editor.Alignment;
 using Vergil333.MarrowNpcToolkit.Editor.Compatibility;
 
 namespace Vergil333.MarrowNpcToolkit.Editor.Build
@@ -60,8 +61,8 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Build
             RequiredCapabilities = requiredCapabilities;
             InputFingerprint = inputFingerprint ?? string.Empty;
             PassNumber = passNumber;
-            AnimationRoot = FindDirectChild(outputRoot, "AnimationRoot");
-            PhysicsRoot = FindDirectChild(outputRoot, "Physics");
+            AnimationRoot = FindDirectChild(outputRoot, NpcPhysicsPreviewBuilder.AnimationRootName);
+            PhysicsRoot = FindDirectChild(outputRoot, NpcPhysicsPreviewBuilder.PhysicsRootName);
         }
 
         public Transform FindPhysicsBody(HumanBodyBones role)
@@ -122,8 +123,8 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Build
             RequiredCapabilities = requiredCapabilities;
             InputFingerprint = inputFingerprint ?? string.Empty;
             OutputAssetPath = outputAssetPath ?? string.Empty;
-            AnimationRoot = FindDirectChild(outputRoot, "AnimationRoot");
-            PhysicsRoot = FindDirectChild(outputRoot, "Physics");
+            AnimationRoot = FindDirectChild(outputRoot, NpcPhysicsPreviewBuilder.AnimationRootName);
+            PhysicsRoot = FindDirectChild(outputRoot, NpcPhysicsPreviewBuilder.PhysicsRootName);
         }
 
         public Transform FindPhysicsBody(HumanBodyBones role)

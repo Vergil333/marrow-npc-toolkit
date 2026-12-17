@@ -32,6 +32,8 @@ namespace Vergil333.MarrowNpcToolkit.Authoring
         [SerializeField] private NpcMovementProfile movementProfile;
         [SerializeField] private NpcBuildProfile buildProfile;
         [SerializeField] private NpcAudioProfile audioProfile;
+        [SerializeField, Tooltip("Optional explicit breast/butt/contact and hair profile. Null preserves the legacy breast-only generator.")]
+        private CharacterSecondaryMotionProfile secondaryMotionProfile;
 
         [Header("Optional Native Modules")]
         [SerializeField] private bool includePhysicalJaw = true;
@@ -42,9 +44,9 @@ namespace Vergil333.MarrowNpcToolkit.Authoring
         [SerializeField, HideInInspector] private bool includeNpcAudio;
         [SerializeField] private NpcAudioMode audioMode = NpcAudioMode.Silent;
         [SerializeField, Tooltip(
-            "Generate spring-driven secondary bodies from the two Breast Soft "
-            + "Body bones on the source Marrow Avatar. Disabled by "
-            + "default because not every humanoid Avatar defines them.")]
+            "Generate profile-authored secondary bodies, or use the legacy two "
+            + "Breast Soft Body assignments when no explicit profile is selected. "
+            + "Disabled by default because deformation bones must be authored and weighted.")]
         private bool includeSecondaryMotion;
 
         [SerializeField, HideInInspector] private string createdWithToolkitVersion;
@@ -65,6 +67,11 @@ namespace Vergil333.MarrowNpcToolkit.Authoring
         {
             get => audioProfile;
             set => audioProfile = value;
+        }
+        public CharacterSecondaryMotionProfile SecondaryMotionProfile
+        {
+            get => secondaryMotionProfile;
+            set => secondaryMotionProfile = value;
         }
         public NpcAudioMode AudioMode
         {

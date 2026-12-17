@@ -30,6 +30,17 @@ runtime proof.
 Only Eve has completed the current live runtime matrix. This preview does not
 yet claim that every Humanoid will work correctly.
 
+## Edit secondary contacts on main
+
+For this unreleased feature, use **both packages from the same commit**.
+Replace the tag after `#` in both installation URLs below with that commit
+or `main`. The tagged preview does not include this editor.
+
+Right-click an NPC Definition that has an explicit sphere profile and choose
+**Marrow NPC Toolkit > Edit Sphere Contacts**. Inspect the skin samples, adjust
+each sphere, then review and save the profile before rebuilding the NPC.
+See [profile setup and color key](Packages/com.vergil333.marrow-npc-toolkit/Documentation~/secondary-motion.md).
+
 ## Installation
 
 First create or open an official Marrow SDK 1.2.0 project. In Unity, open

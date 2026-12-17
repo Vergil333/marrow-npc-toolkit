@@ -334,7 +334,9 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             var manager = new SerializedObject(shell.HostManager);
             SerializedProperty managerHosts = Require(manager, "hosts");
             SerializedProperty grabbedHosts = Require(manager, "grabbedHosts");
-            if (managerHosts.arraySize != expectedCount
+            Type profileHostType = ResolvePatch6ComponentType("SLZ.Marrow.InteractableHost", "SLZ.Marrow");
+            int profileHostCount = outputRoot.GetComponentsInChildren(profileHostType, true).Count(h => h.transform.name.StartsWith(RendererBridgePrefix, StringComparison.Ordinal));
+            if (managerHosts.arraySize != expectedCount + profileHostCount
                 || grabbedHosts.arraySize != 0)
                 throw new InvalidOperationException(
                     "InteractableHostManager does not contain the exact host arrays.");
@@ -390,7 +392,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             var entityData = new SerializedObject(entity);
             if (Require(entityData, "_poolee").objectReferenceValue != poolee
                 || Require(entityData, "_behaviours").arraySize
-                    != expectedCount + 1)
+                    != expectedCount + profileHostCount + 1)
                 throw new InvalidOperationException(
                     "MarrowEntity does not register Poolee, PuppetMaster, and "
                     + expectedCount + " hosts.");
@@ -891,7 +893,10 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                 throw new InvalidOperationException(
                     "AgentLinkControl has incomplete controller references.");
             SerializedProperty allBodies = Require(data, "allRBs");
-            if (allBodies.arraySize != entityOrder.Count)
+            int passiveCount = link.GetComponentsInChildren<Rigidbody>(true)
+                .Count(b => b.transform.name.StartsWith(RendererBridgePrefix, StringComparison.Ordinal)
+                    && b.GetComponent(CoreTypes.Resolve().MarrowBody) != null);
+            if (allBodies.arraySize != entityOrder.Count + passiveCount)
                 throw new InvalidOperationException(
                     "AgentLinkControl does not register all " + entityOrder.Count
                     + " rigidbodies.");

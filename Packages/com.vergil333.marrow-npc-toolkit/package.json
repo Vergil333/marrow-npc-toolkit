@@ -1,6 +1,6 @@
 {
   "name": "com.vergil333.marrow-npc-toolkit",
-  "version": "0.5.0-preview.1",
+  "version": "0.5.0-preview.2",
   "displayName": "Marrow NPC Toolkit (Unofficial)",
   "description": "Guided Unity authoring, alignment, validation, and build tools for humanoid BONELAB NPCs.",
   "unity": "2021.3",

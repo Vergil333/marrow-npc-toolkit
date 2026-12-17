@@ -351,7 +351,7 @@ namespace Vergil333.MarrowNpcToolkit.Editor
                 bool includeSecondaryMotion = EditorGUILayout.Toggle(
                     new GUIContent(
                         "Secondary Motion",
-                        "Adds spring-driven bodies for the two Breast Soft Body bones assigned on the source Marrow Avatar."),
+                        "Use an explicit contact profile or the two Breast Soft Body assignments on the source Avatar."),
                     definition.IncludeSecondaryMotion);
                 if (EditorGUI.EndChangeCheck())
                 {
@@ -363,12 +363,28 @@ namespace Vergil333.MarrowNpcToolkit.Editor
 
                 if (definition.IncludeSecondaryMotion)
                 {
+                    EditorGUI.BeginChangeCheck();
+                    var motionProfile = (CharacterSecondaryMotionProfile)EditorGUILayout.ObjectField("Explicit motion profile", definition.SecondaryMotionProfile, typeof(CharacterSecondaryMotionProfile), false);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        Undo.RecordObject(definition, "Change secondary motion profile");
+                        definition.SecondaryMotionProfile = motionProfile;
+                        EditorUtility.SetDirty(definition);
+                        ClearReadiness();
+                    }
+                    if (definition.SecondaryMotionProfile && definition.SourceAvatar &&
+                        GUILayout.Button("Edit sphere contacts in Scene view"))
+                    {
+                        ClearReadiness();
+                        NpcContactWindow.Open(definition);
+                        GUIUtility.ExitGUI();
+                    }
                     string secondaryMotionDetail = definition.SourceKind
                                                    == NpcAvatarSourceKind.MarrowAvatarPrefab
                         ? "Enabled: the native provider automatically uses the two Breast Soft Body bones already assigned on the source Marrow Avatar. It does not modify the Avatar. Abdomen and butt soft-body assignments are not included. The Unity Physics Preview still shows only the core NPC body set; Step 4 checks the breast bones and provider support."
                         : "This source is not a Marrow Avatar prefab, so it has no supported Breast Soft Body assignments to read. Convert and tune it with the official Marrow Avatar tools, or leave Secondary Motion off.";
                     EditorGUILayout.HelpBox(
-                        secondaryMotionDetail,
+                        definition.SecondaryMotionProfile != null ? "Explicit profile: model-authored breast/butt bones, compound contacts and dual movement limits. Settings and skin weights are validated. Hair is preserved with explicit physical collision binding. LocalGrip regions require the separate localized-grab provider capability." : secondaryMotionDetail,
                         definition.SourceKind == NpcAvatarSourceKind.MarrowAvatarPrefab
                             ? MessageType.Info
                             : MessageType.Warning);
@@ -376,7 +392,7 @@ namespace Vergil333.MarrowNpcToolkit.Editor
                 else
                 {
                     EditorGUILayout.HelpBox(
-                        "Off by default. Enable this only when the source Marrow Avatar has both Breast Soft Body bones assigned. This module does not add abdomen or butt soft-body physics.",
+                        "Enable this to assign a motion profile for weighted regions or to use the two Breast Soft Body bones on a Marrow Avatar.",
                         MessageType.None);
                 }
             }
@@ -657,15 +673,29 @@ namespace Vergil333.MarrowNpcToolkit.Editor
                     "Secondary motion",
                     definition != null && definition.IncludeSecondaryMotion,
                     compatibilityReport.SupportsSecondaryMotion);
+                DrawCapabilityRow(
+                    "Authored motion profiles",
+                    definition != null && definition.IncludeSecondaryMotion
+                        && definition.SecondaryMotionProfile != null,
+                    compatibilityReport.SupportsExplicitSecondaryMotionProfile);
+                DrawCapabilityRow(
+                    "Localized secondary grabs",
+                    definition != null && definition.IncludeSecondaryMotion
+                        && definition.SecondaryMotionProfile != null
+                        && definition.SecondaryMotionProfile.Regions != null
+                        && definition.SecondaryMotionProfile.Regions.Any(r => r != null && r.LocalGrip),
+                    compatibilityReport.SupportsSecondaryMotionGrips);
                 if (definition != null && definition.IncludeSecondaryMotion)
                     EditorGUILayout.LabelField(
-                        "Secondary motion uses the two Breast Soft Body bones assigned on the source Marrow Avatar. It does not include abdomen or butt soft-body assignments, and it does not add editable core colliders to Physics Alignment.",
+                        definition.SecondaryMotionProfile != null
+                            ? "The explicit profile supplies secondary deformation/contact geometry outside the core Physics Alignment bodies. Local grips pull their own secondary bodies and have native ownership and pooling registrations."
+                            : "Legacy secondary motion uses the two Breast Soft Body bones assigned on the source Marrow Avatar. It does not include abdomen or butt soft-body assignments, and it does not add editable core colliders to Physics Alignment.",
                         EditorStyles.wordWrappedMiniLabel);
 
                 if (!providerReady)
                 {
                     string providerGuidance = compatibilityReport.NativeNpcProviderAvailable
-                        ? "Physics and provider support are separate. Rows marked Missing from provider are toolkit/provider implementation gaps, not Avatar or collider-alignment errors. Disable an optional feature only if you genuinely do not want it; AI / movement and pooling remain required for a native NPC. Secondary Motion is provider-generated from the Avatar's two Breast Soft Body bones, not from collider alignment."
+                        ? "Physics and provider support are separate. Rows marked Missing from provider are toolkit/provider implementation gaps, not Avatar or collider-alignment errors. Disable an optional feature only if you genuinely do not want it; AI / movement and pooling remain required for a native NPC. Secondary Motion uses the assigned profile or the source Avatar’s two Breast Soft Body bones."
                         : "No matching native NPC provider is available. This is a toolkit/project-provider setup limitation, not an Avatar or collider-alignment error.";
                     EditorGUILayout.HelpBox(providerGuidance, MessageType.Warning);
                 }

@@ -422,8 +422,8 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Diagnostics
                 output.issues = first.Issues.Concat(repeated.Issues).ToArray();
 
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(previewPath);
-                Transform animationRoot = prefab?.transform.Find("AnimationRoot");
-                Transform physicsRoot = prefab?.transform.Find("Physics");
+                Transform animationRoot = prefab?.transform.Find(NpcPhysicsPreviewBuilder.AnimationRootName);
+                Transform physicsRoot = prefab?.transform.Find(NpcPhysicsPreviewBuilder.PhysicsRootName);
                 output.hasSiblingRoots = animationRoot != null
                                          && physicsRoot != null
                                          && animationRoot.parent == prefab.transform

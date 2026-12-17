@@ -325,6 +325,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                 throw new InvalidOperationException(
                     "The Physical Jaw collider owns duplicate GenericGrip components.");
             int expectedGenericCount = 8 + jawGenericCount;
+            expectedGenericCount += outputRoot.GetComponentsInChildren(shell.Types.GenericGrip, true)
+                .Count(grip => grip.transform.name.StartsWith(RendererBridgePrefix, StringComparison.Ordinal));
             if (genericCount != expectedGenericCount || cylinderCount != 8)
                 throw new InvalidOperationException(
                     "The staged NPC must contain exactly " + expectedGenericCount
@@ -421,7 +423,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             Transform target,
             Vector3 primaryAxis,
             Vector3 secondaryAxis,
-            float radius)
+            float radius,
+            System.Collections.Generic.IReadOnlyList<Collider> expectedColliders = null)
         {
             if (!(grip is Behaviour behaviour) || !behaviour.enabled)
                 throw new InvalidOperationException(
@@ -429,7 +432,16 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             var data = new SerializedObject(grip);
             RequireGripByte(data, "isThrowable", 1);
             RequireGripByte(data, "ignoreGripTargetOnAttach", 0);
-            RequireEmptyObjectArray(data, "gripColliders");
+            if (expectedColliders == null) RequireEmptyObjectArray(data, "gripColliders");
+            else
+            {
+                SerializedProperty colliders = Require(data, "gripColliders");
+                if (colliders.arraySize != expectedColliders.Count)
+                    throw new InvalidOperationException("Localized grip contact count changed.");
+                for (int i = 0; i < expectedColliders.Count; i++)
+                    if (colliders.GetArrayElementAtIndex(i).objectReferenceValue != expectedColliders[i])
+                        throw new InvalidOperationException("Localized grip contact order/ownership changed.");
+            }
             RequireEmptyObjectArray(data, "additionalGripColliders");
             RequireEmptyCurve(data, "handleAmplifyCurve");
             RequireGripObject(data, "handPose", handPose);

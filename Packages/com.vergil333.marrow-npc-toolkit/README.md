@@ -3,13 +3,13 @@
 Unity authoring tools for turning a valid Humanoid character into a native-style
 BONELAB NPC while preserving the character's own mesh, materials, skin weights,
 bindposes, proportions, eye bones, optional jaw, and explicitly requested
-breast secondary motion.
+secondary motion.
 
 The core package is provider-neutral and deliberately separate from Marrow SDK
 implementations. This preview's included Patch 6 provider supports only a clean
 official Marrow SDK 1.2.0 project. Do not combine it with the maintained
 Extended SDK. Supporting another SDK route requires a separately implemented
-and tested compatibility provider; none is included in 0.5.0-preview.1.
+and tested compatibility provider; none is included in 0.5.0-preview.2.
 
 ## Current v0.5 preview milestone
 
@@ -34,9 +34,10 @@ reviewed count, explicit profile saving, and a review-next flow.
    already completed for the Avatar. The Audio Profile may reuse existing
    Avatar clip references, but no clip is copied and NPC Audio starts in the
    explicit backward-compatible **Silent** mode.
-   Secondary Motion also starts **Off**. When enabled, the native provider uses
-   the two Breast Soft Body bones already assigned on the source Marrow Avatar;
-   it does not modify that Avatar or include abdomen/butt Soft Body assignments.
+   **Secondary Motion** starts off. Enable it for the two Marrow breast
+   assignments or provide an [explicit motion profile](Documentation~/secondary-motion.md).
+   Right-click an existing profiled NPC Definition and choose
+   **Marrow NPC Toolkit > Edit Sphere Contacts** to inspect its sphere sets.
 5. **Create / Refresh Baseline** resolves the 16 canonical bodies from Unity's
    Humanoid mapping and fits collider dimensions from this Avatar's eye height,
    body widths/depths, limb ellipses, and bone lengths. When Physical Jaw is
@@ -75,7 +76,7 @@ isolated passes, post-save validation, fingerprint comparison, a durable build
 receipt, commit, and rollback of existing output. The separately installed
 Patch 6 provider implements a 16-body baseline plus optional seventeenth
 Physical Jaw, AI/PowerLegs, pooling, player body grabs, renderer rebinding,
-gaze, profile-driven NPC audio, and opt-in breast Secondary Motion. Its source
+gaze, profile-driven NPC audio, and opt-in Secondary Motion. Its source
 is distributed in the separate Patch 6 provider package; the donor/reference
 assets selected by an author remain project-owned and are not distributed.
 

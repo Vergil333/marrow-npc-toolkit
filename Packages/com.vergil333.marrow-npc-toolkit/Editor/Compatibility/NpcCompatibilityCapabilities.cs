@@ -20,8 +20,10 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Compatibility
         Jaw = 1 << 5,
         Audio = 1 << 6,
         SecondaryMotion = 1 << 7,
+        SecondaryMotionGrips = 1 << 8,
+        ExplicitSecondaryMotionProfile = 1 << 9,
         All = CoreAnatomy | AI | Pooling | Grips | Gaze | Jaw | Audio
-              | SecondaryMotion,
+              | SecondaryMotion | SecondaryMotionGrips | ExplicitSecondaryMotionProfile,
     }
 
     /// <summary>
@@ -49,7 +51,15 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Compatibility
             if (definition.IncludeNpcAudio)
                 required |= NpcCompatibilityCapabilities.Audio;
             if (definition.IncludeSecondaryMotion)
+            {
                 required |= NpcCompatibilityCapabilities.SecondaryMotion;
+                if (definition.SecondaryMotionProfile != null)
+                    required |= NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile;
+                if (definition.SecondaryMotionProfile != null && definition.SecondaryMotionProfile.Regions != null)
+                    foreach (CharacterMotionRegion region in definition.SecondaryMotionProfile.Regions)
+                        if (region != null && region.LocalGrip)
+                            required |= NpcCompatibilityCapabilities.SecondaryMotionGrips;
+            }
             return required;
         }
     }

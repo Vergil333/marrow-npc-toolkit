@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.5.0-preview.2 (unreleased)
+
+- Added an optional motion profile with weighted bone checks, sphere fitting,
+  compound shapes, local grip requirements and hair collision bindings.
+- Added a Scene view contact editor with Move, Resize, Undo, skin samples
+  and a paired clearance warning. Open it from Step 2 or right-click an NPC
+  Definition and choose **Marrow NPC Toolkit > Edit Sphere Contacts**.
+- Included profile edits in readiness and build validation. Physics Preview
+  checks declared hair colliders separately from core body colliders.
 
 - Stopped importing an Avatar's hard-landing vocal into the native NPC spine
   impact channel, which BONELAB can play from corpse collisions. Refreshing

@@ -38,8 +38,10 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             Transform animationRoot,
             Transform physicsRoot,
             IReadOnlyDictionary<HumanBodyBones, NativeRole> roles,
-            RendererBridgeShell rendererBridge)
+            RendererBridgeShell rendererBridge,
+            CharacterSecondaryMotionProfile profile = null)
         {
+            if (profile != null) return ConfigureProfileSecondaryMotion(outputRoot, animationRoot, physicsRoot, roles, rendererBridge, profile, false);
             List<SecondaryMotionBinding> bindings =
                 ResolveSecondaryMotionBindings(
                     outputRoot,
@@ -144,8 +146,10 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             Transform animationRoot,
             Transform physicsRoot,
             IReadOnlyDictionary<HumanBodyBones, NativeRole> roles,
-            RendererBridgeShell rendererBridge)
+            RendererBridgeShell rendererBridge,
+            CharacterSecondaryMotionProfile profile = null)
         {
+            if (profile != null) return ConfigureProfileSecondaryMotion(outputRoot, animationRoot, physicsRoot, roles, rendererBridge, profile, true);
             List<SecondaryMotionBinding> bindings =
                 ResolveSecondaryMotionBindings(
                     outputRoot,
@@ -278,6 +282,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             RendererBridgeShell rendererBridge,
             SecondaryMotionShell shell)
         {
+            if (shell?.Profile != null) { ValidateProfileSecondaryMotion(outputRoot, animationRoot, physicsRoot, roles, rendererBridge, shell); return; }
             if (shell == null || shell.Bindings.Count != 2)
                 throw new InvalidOperationException(
                     "Secondary Motion did not resolve exactly two bindings.");
@@ -472,6 +477,14 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     roles,
                     definition);
                 SecondaryMotionShell shell = rendererBridge.SecondaryMotion;
+                if (shell?.Profile != null)
+                {
+                    bodyCount = shell.Bindings.Count;
+                    jointCount = shell.Bindings.Sum(b => b.ProfileJoints.Length);
+                    colliderCount = shell.Bindings.Sum(b => b.ProfileColliders.Length);
+                    detail = "Validated explicit passive secondary bodies with compound contacts, dual limits, entity/pool ownership and physical hair collision binding.";
+                    return true;
+                }
                 if (shell == null || shell.Bindings.Count != 2)
                     throw new InvalidOperationException(
                         "The saved renderer bridge has no complete Secondary "
@@ -500,6 +513,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             Transform animationRoot,
             SecondaryMotionShell shell)
         {
+            if (shell?.Profile != null) { AppendProfileSecondaryMotionFingerprint(text, outputRoot, animationRoot, shell); return; }
             if (text == null || outputRoot == null || animationRoot == null
                 || shell == null || shell.Bindings.Count != 2)
                 throw new ArgumentNullException(
@@ -577,6 +591,7 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
         {
             public IReadOnlyList<SecondaryMotionBinding> Bindings { get; }
             public IReadOnlyCollection<Transform> Bridges { get; }
+            public CharacterSecondaryMotionProfile Profile { get; set; }
 
             public SecondaryMotionShell(
                 IReadOnlyList<SecondaryMotionBinding> bindings)
@@ -597,6 +612,15 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
             public Rigidbody Body { get; set; }
             public SphereCollider Collider { get; set; }
             public ConfigurableJoint Joint { get; set; }
+            public CharacterMotionRegion Region { get; set; }
+            public Collider[] ProfileColliders { get; set; }
+            public ConfigurableJoint[] ProfileJoints { get; set; }
+            public Component MarrowBody { get; set; }
+            public Component[] MarrowJoints { get; set; }
+            public Component ProfileHost { get; set; }
+            public Component ProfileGrip { get; set; }
+            public Component ProfileTracker { get; set; }
+            public BoxCollider ProfileTrackerBox { get; set; }
 
             public SecondaryMotionBinding(
                 string propertyName,

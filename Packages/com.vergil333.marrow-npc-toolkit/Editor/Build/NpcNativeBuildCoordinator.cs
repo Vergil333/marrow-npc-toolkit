@@ -1675,6 +1675,7 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Build
                 definition?.MovementProfile?.ProviderMovementConfig as ScriptableObject,
                 definition?.BuildProfile,
                 definition?.AudioProfile,
+                definition?.SecondaryMotionProfile,
             };
             ObjectSnapshot[] snapshots = objects
                 .Where(value => value != null)
@@ -1690,6 +1691,7 @@ namespace Vergil333.MarrowNpcToolkit.Editor.Build
                 definition?.MovementProfile?.ProviderMovementConfig,
                 definition?.BuildProfile,
                 definition?.AudioProfile,
+                definition?.SecondaryMotionProfile,
                 definition?.SourceAvatar,
                 preview,
             };

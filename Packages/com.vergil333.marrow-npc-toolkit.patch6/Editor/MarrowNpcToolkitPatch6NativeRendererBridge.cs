@@ -125,7 +125,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     animationRoot,
                     physicsRoot,
                     roles,
-                    shell)
+                    shell,
+                    definition.SecondaryMotionProfile)
                 : null;
             ValidateRendererBridgeShell(
                 outputRoot,
@@ -220,7 +221,8 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     animationRoot,
                     physicsRoot,
                     roles,
-                    shell)
+                    shell,
+                    definition.SecondaryMotionProfile)
                 : null;
             ValidateRendererBridgeShell(
                 outputRoot,
@@ -267,12 +269,11 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     "The renderer bridge shell does not cover every renderer "
                     + "and unique source bone exactly once.");
             if (secondaryMotionBridges != null
-                && (secondaryMotionBridges.Count != 2
-                    || secondaryMotionBridges.Distinct().Count() != 2
+                && (secondaryMotionBridges.Distinct().Count() != secondaryMotionBridges.Count
                     || secondaryMotionBridges.Any(value => value == null
                         || !shell.Bridges.Values.Contains(value))))
                 throw new InvalidOperationException(
-                    "Secondary Motion must reserve exactly two distinct renderer "
+                    "Secondary Motion must reserve distinct mapped renderer "
                     + "bridge transforms from this renderer shell.");
 
             Component[] allRebinds = outputRoot.GetComponentsInChildren(
@@ -354,13 +355,13 @@ namespace Vergil333.MarrowNpcToolkit.ProjectCompatibility
                     && secondaryMotionBridges.Contains(bridge);
                 if (secondaryMotionBridge)
                 {
-                    if (bridgeComponents.Length != 4
+                    bool profiled = shell.SecondaryMotion?.Profile != null;
+                    if (profiled ? !IsProfileSecondaryBridgeComponentSet(bridgeComponents)
+                        : bridgeComponents.Length != 4
                         || bridgeComponents.Count(value => value is Transform) != 1
                         || bridgeComponents.Count(value => value is Rigidbody) != 1
-                        || bridgeComponents.Count(
-                            value => value is SphereCollider) != 1
-                        || bridgeComponents.Count(
-                            value => value is ConfigurableJoint) != 1)
+                        || bridgeComponents.Count(value => value is SphereCollider) != 1
+                        || bridgeComponents.Count(value => value is ConfigurableJoint) != 1)
                         throw new InvalidOperationException(
                             bridge.name + " must contain only the exact Transform, "
                             + "Rigidbody, SphereCollider, and ConfigurableJoint "

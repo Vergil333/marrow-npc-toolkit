@@ -403,6 +403,54 @@ namespace Vergil333.MarrowNpcToolkit.Tests
                 Is.EqualTo("stored-recipe"));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RecipeValidationRejectsAndRestoresSecondaryProfileMutation(bool persistMutation)
+        {
+            temporaryFolder = "Assets/MarrowNpcSecondaryMutationTest_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets", Path.GetFileName(temporaryFolder));
+            string profilePath = temporaryFolder + "/SecondaryMotion.asset";
+            var build = CreateBuildProfile();
+            var definition = ScriptableObject.CreateInstance<NpcDefinition>();
+            var movement = ScriptableObject.CreateInstance<NpcMovementProfile>();
+            var pose = ScriptableObject.CreateInstance<NpcBuildProfile>();
+            var config = ScriptableObject.CreateInstance<NpcBuildProfile>();
+            var secondary = ScriptableObject.CreateInstance<CharacterSecondaryMotionProfile>();
+            secondary.name = "Secondary Motion";
+            secondary.Regions.Add(new CharacterMotionRegion { Id = "authored-region", LimitDamper = 3f });
+            AssetDatabase.CreateAsset(build, temporaryFolder + "/Build.asset");
+            AssetDatabase.CreateAsset(pose, temporaryFolder + "/Pose.asset");
+            AssetDatabase.CreateAsset(config, temporaryFolder + "/Config.asset");
+            AssetDatabase.CreateAsset(movement, temporaryFolder + "/Movement.asset");
+            AssetDatabase.CreateAsset(definition, temporaryFolder + "/Definition.asset");
+            AssetDatabase.CreateAsset(secondary, profilePath);
+            movement.SetProviderRecipe(pose, config, "stored-recipe");
+            definition.Initialize(null, NpcAvatarSourceKind.HumanoidPrefab, null, null,
+                build, string.Empty, string.Empty, null, movement);
+            definition.SecondaryMotionProfile = secondary;
+            EditorUtility.SetDirty(movement); EditorUtility.SetDirty(definition); EditorUtility.SetDirty(secondary);
+            AssetDatabase.SaveAssets();
+            string guidBefore = AssetDatabase.AssetPathToGUID(profilePath);
+            byte[] bytesBefore = File.ReadAllBytes(AbsoluteAssetPath(profilePath));
+            byte[] metaBefore = File.ReadAllBytes(AbsoluteAssetPath(profilePath) + ".meta");
+            bool dirtyBefore = EditorUtility.IsDirty(secondary);
+            var registry = new NpcMovementAuthoringProviderRegistry();
+            registry.Register(new SecondaryMutatingProvider(build.CompatibilityProfileId, persistMutation));
+
+            NpcMovementRecipeValidationReport report = NpcMovementRecipeValidator.Validate(definition, movement, registry);
+
+            Assert.That(report.IsCurrent, Is.False);
+            Assert.That(report.Detail, Does.Contain("read-only"));
+            Assert.That(secondary.Regions[0].LimitDamper, Is.EqualTo(3f));
+            Assert.That(EditorUtility.IsDirty(secondary), Is.EqualTo(dirtyBefore));
+            Assert.That(File.ReadAllBytes(AbsoluteAssetPath(profilePath)), Is.EqualTo(bytesBefore));
+            Assert.That(File.ReadAllBytes(AbsoluteAssetPath(profilePath) + ".meta"), Is.EqualTo(metaBefore));
+            Assert.That(AssetDatabase.AssetPathToGUID(profilePath), Is.EqualTo(guidBefore));
+            AssetDatabase.ImportAsset(profilePath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            var reloaded = AssetDatabase.LoadAssetAtPath<CharacterSecondaryMotionProfile>(profilePath);
+            Assert.That(reloaded.Regions[0].LimitDamper, Is.EqualTo(3f));
+        }
+
         private static string AbsoluteAssetPath(string assetPath)
         {
             return Path.GetFullPath(Path.Combine(
@@ -505,6 +553,21 @@ namespace Vergil333.MarrowNpcToolkit.Tests
                 EditorUtility.SetDirty(profile);
                 return NpcMovementAuthoringValidationResult.Current(
                     profile.ProviderRecipeFingerprint);
+            }
+        }
+
+        private sealed class SecondaryMutatingProvider : ProviderBase
+        {
+            readonly bool persist;
+            public override string ProviderId => "movement.secondary-mutating";
+            public SecondaryMutatingProvider(string compatibilityProfileId, bool persist)
+                : base(compatibilityProfileId) { this.persist = persist; }
+            public override NpcMovementAuthoringValidationResult Validate(NpcDefinition definition, NpcMovementProfile profile)
+            {
+                definition.SecondaryMotionProfile.Regions[0].LimitDamper = 17f;
+                EditorUtility.SetDirty(definition.SecondaryMotionProfile);
+                if (persist) AssetDatabase.SaveAssetIfDirty(definition.SecondaryMotionProfile);
+                return NpcMovementAuthoringValidationResult.Current(profile.ProviderRecipeFingerprint);
             }
         }
 

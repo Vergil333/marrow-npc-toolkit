@@ -21,6 +21,7 @@ namespace Vergil333.MarrowNpcToolkit.Tests
                 Is.EqualTo(requiredBaseline));
 
             var definition = ScriptableObject.CreateInstance<NpcDefinition>();
+            CharacterSecondaryMotionProfile secondaryProfile = null;
             try
             {
                 definition.IncludeHandGrips = false;
@@ -74,12 +75,53 @@ namespace Vergil333.MarrowNpcToolkit.Tests
                 definition.IncludeSecondaryMotion = true;
                 Assert.That(
                     NpcCompatibilityRequirements.ForDefinition(definition),
+                    Is.EqualTo(NpcCompatibilityCapabilities.All
+                               & ~NpcCompatibilityCapabilities.SecondaryMotionGrips
+                               & ~NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile));
+                secondaryProfile = ScriptableObject.CreateInstance<CharacterSecondaryMotionProfile>();
+                secondaryProfile.Regions.Add(new CharacterMotionRegion { LocalGrip = true });
+                definition.SecondaryMotionProfile = secondaryProfile;
+                Assert.That(
+                    NpcCompatibilityRequirements.ForDefinition(definition),
                     Is.EqualTo(NpcCompatibilityCapabilities.All));
             }
             finally
             {
                 Object.DestroyImmediate(definition);
+                if (secondaryProfile != null) Object.DestroyImmediate(secondaryProfile);
             }
+        }
+
+        [Test]
+        public void LegacyBreastProviderCannotSilentlyConsumeExplicitProfileWithoutLocalGrips()
+        {
+            NpcBuildProfile build = CreateBuildProfile();
+            var definition = ScriptableObject.CreateInstance<NpcDefinition>();
+            var secondary = ScriptableObject.CreateInstance<CharacterSecondaryMotionProfile>();
+            try
+            {
+                definition.IncludePhysicalJaw = false;
+                definition.IncludeGaze = false;
+                definition.IncludeHandGrips = false;
+                definition.IncludeSecondaryMotion = true;
+                definition.SecondaryMotionProfile = secondary;
+                secondary.Regions.Add(new CharacterMotionRegion { LocalGrip = false });
+                var legacyCapabilities = NpcCompatibilityCapabilities.CoreAnatomy
+                    | NpcCompatibilityCapabilities.AI | NpcCompatibilityCapabilities.Pooling
+                    | NpcCompatibilityCapabilities.SecondaryMotion;
+                var registry = new NpcCompatibilityProbeRegistry();
+                registry.Register(new FakeProbe("legacy.breasts", "Legacy breast provider", build.CompatibilityProfileId,
+                    NpcCompatibilityProbeResult.Available(legacyCapabilities)));
+                NpcCompatibilityReport report = registry.Evaluate(build, null);
+                NpcCompatibilityCapabilities required = NpcCompatibilityRequirements.ForDefinition(definition);
+                Assert.That(report.SupportsSecondaryMotion, Is.True);
+                Assert.That(report.SupportsExplicitSecondaryMotionProfile, Is.False);
+                Assert.That(required & ~report.Capabilities, Is.EqualTo(NpcCompatibilityCapabilities.ExplicitSecondaryMotionProfile));
+                Assert.That(report.Supports(required), Is.False);
+                definition.SecondaryMotionProfile = null;
+                Assert.That(report.Supports(NpcCompatibilityRequirements.ForDefinition(definition)), Is.True);
+            }
+            finally { Object.DestroyImmediate(secondary); Object.DestroyImmediate(definition); Object.DestroyImmediate(build); }
         }
 
         [Test]
